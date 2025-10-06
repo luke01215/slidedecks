@@ -1,0 +1,9 @@
+[
+  { "front": "What is a food chain?", "back": "A sequence showing how energy moves from producers to consumers." },
+  { "front": "Example food chain?", "back": "Grass → Grasshopper → Frog → Bird." },
+  { "front": "Who is the producer in the example?", "back": "Grass." },
+  { "front": "Who is the herbivore?", "back": "Grasshopper." },
+  { "front": "Who are the carnivores?", "back": "Frog and Bird." },
+  { "front": "Who is the prey of the frog?", "back": "Grasshopper." },
+  { "front": "Who is the prey of the bird?", "back": "Frog." }
+]

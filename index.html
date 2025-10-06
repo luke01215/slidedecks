@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FlashGenius - Smart Flashcard Learning</title>
+    <link rel="stylesheet" href="styles.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+</head>
+<body class="light-mode">
+    <!-- Header with controls -->
+    <header class="app-header">
+        <div class="header-left">
+            <h1 class="app-title">
+                <i class="fas fa-graduation-cap"></i>
+                FlashGenius
+            </h1>
+            <div class="deck-info">
+                <span id="deckInfo" class="deck-info-text">Science & Health Education</span>
+            </div>
+        </div>
+        
+        <div class="header-right">
+            <div class="score-display">
+                <div class="score-stats">
+                    <span class="score-item" title="Correct answers">
+                        <i class="fas fa-check-circle"></i>
+                        <span id="correctScore">0</span>
+                    </span>
+                    <span class="score-item" title="Incorrect answers">
+                        <i class="fas fa-times-circle"></i>
+                        <span id="incorrectScore">0</span>
+                    </span>
+                    <span class="score-item" title="Current streak">
+                        <i class="fas fa-fire"></i>
+                        <span id="streakScore">0</span>
+                    </span>
+                    <span class="score-item" title="Best streak this session">
+                        <i class="fas fa-trophy"></i>
+                        <span id="bestStreakScore">0</span>
+                    </span>
+                </div>
+            </div>
+            
+            <div class="progress-indicator">
+                <span id="progressText">Card 1 of 40</span>
+                <div class="progress-bar">
+                    <div id="progressFill" class="progress-fill"></div>
+                </div>
+            </div>
+            
+            <div class="deck-controls">
+                <button id="shuffleBtn" class="control-btn" title="Shuffle cards">
+                    <i class="fas fa-random"></i>
+                </button>
+                <button id="resetBtn" class="control-btn" title="Reset deck and score">
+                    <i class="fas fa-undo"></i>
+                </button>
+                <button id="resetScoreBtn" class="control-btn" title="Reset score only">
+                    <i class="fas fa-eraser"></i>
+                </button>
+                <button id="summaryBtn" class="control-btn" title="View performance summary">
+                    <i class="fas fa-chart-bar"></i>
+                </button>
+            </div>
+            
+            <div class="theme-controls">
+                <button id="themeToggle" class="theme-btn" title="Toggle light/dark mode">
+                    <i class="fas fa-moon"></i>
+                </button>
+                <button id="novaToggle" class="nova-btn" title="Toggle Nova Mode">
+                    <i class="fas fa-star"></i>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main slide container -->
+    <main class="slide-container">
+        <div class="slide-deck" id="slideDeck">
+            <!-- Flashcards will be generated dynamically -->
+        </div>
+
+        <!-- Flashcard reveal and scoring controls -->
+        <div class="flashcard-controls">
+            <button id="revealBtn" class="reveal-btn">
+                <i class="fas fa-eye"></i>
+                <span>Reveal Answer</span>
+            </button>
+            
+            <div class="scoring-controls" id="scoringControls" style="display: none;">
+                <button id="correctBtn" class="score-btn correct-btn">
+                    <i class="fas fa-check"></i>
+                    <span>Know It!</span>
+                </button>
+                <button id="incorrectBtn" class="score-btn incorrect-btn">
+                    <i class="fas fa-times"></i>
+                    <span>Need Practice</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Navigation controls -->
+        <div class="slide-navigation">
+            <button id="prevBtn" class="nav-btn nav-prev" disabled>
+                <i class="fas fa-chevron-left"></i>
+                <span>Previous</span>
+            </button>
+            
+            <div class="slide-indicators" id="slideIndicators">
+                <!-- Dots will be generated dynamically -->
+            </div>
+            
+            <button id="nextBtn" class="nav-btn nav-next" disabled>
+                <span>Next</span>
+                <i class="fas fa-chevron-right"></i>
+            </button>
+        </div>
+    </main>
+
+    <!-- Nova Mode overlay -->
+    <div class="nova-overlay" id="novaOverlay">
+        <div class="nova-particles"></div>
+        <div class="nova-constellation"></div>
+    </div>
+
+    <!-- Loading indicator -->
+    <div class="loading-indicator" id="loadingIndicator">
+        <div class="loading-spinner"></div>
+        <p>Loading deck...</p>
+    </div>
+
+    <!-- Keyboard shortcuts help -->
+    <div class="help-overlay" id="helpOverlay">
+        <div class="help-content">
+            <h3>Keyboard Shortcuts</h3>
+            <div class="shortcuts">
+                <div class="shortcut">
+                    <kbd>Space</kbd>
+                    <span>Reveal/hide answer</span>
+                </div>
+                <div class="shortcut">
+                    <kbd>1</kbd>
+                    <span>Know It! (correct)</span>
+                </div>
+                <div class="shortcut">
+                    <kbd>2</kbd>
+                    <span>Need Practice (incorrect)</span>
+                </div>
+                <div class="shortcut">
+                    <kbd>S</kbd>
+                    <span>Shuffle deck</span>
+                </div>
+                <div class="shortcut">
+                    <kbd>R</kbd>
+                    <span>Reset deck and score</span>
+                </div>
+                <div class="shortcut">
+                    <kbd>C</kbd>
+                    <span>Clear score only</span>
+                </div>
+                <div class="shortcut">
+                    <kbd>←</kbd>
+                    <span>Previous card</span>
+                </div>
+                <div class="shortcut">
+                    <kbd>→</kbd>
+                    <span>Next card</span>
+                </div>
+                <div class="shortcut">
+                    <kbd>T</kbd>
+                    <span>Toggle theme</span>
+                </div>
+                <div class="shortcut">
+                    <kbd>N</kbd>
+                    <span>Toggle Nova Mode</span>
+                </div>
+                <div class="shortcut">
+                    <kbd>?</kbd>
+                    <span>Show/hide this help</span>
+                </div>
+                <div class="shortcut">
+                    <kbd>V</kbd>
+                    <span>View performance summary</span>
+                </div>
+            </div>
+            <button class="close-help" id="closeHelp">
+                <i class="fas fa-times"></i>
+            </button>
+        </div>
+    </div>
+
+    <!-- Performance Summary -->
+    <div class="summary-overlay" id="summaryOverlay">
+        <div class="summary-content">
+            <div class="summary-header">
+                <h2><i class="fas fa-chart-line"></i> Performance Summary</h2>
+                <button class="close-summary" id="closeSummary">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            
+            <div class="summary-stats">
+                <div class="overall-stats">
+                    <div class="stat-card">
+                        <i class="fas fa-percentage"></i>
+                        <div class="stat-value" id="overallAccuracy">0%</div>
+                        <div class="stat-label">Overall Accuracy</div>
+                    </div>
+                    <div class="stat-card">
+                        <i class="fas fa-cards-blank"></i>
+                        <div class="stat-value" id="totalAnswered">0</div>
+                        <div class="stat-label">Cards Answered</div>
+                    </div>
+                    <div class="stat-card">
+                        <i class="fas fa-fire"></i>
+                        <div class="stat-value" id="summaryBestStreak">0</div>
+                        <div class="stat-label">Best Streak</div>
+                    </div>
+                </div>
+                
+                <div class="category-performance">
+                    <h3>Performance by Category</h3>
+                    <div class="category-list" id="categoryList">
+                        <!-- Category performance will be generated dynamically -->
+                    </div>
+                </div>
+                
+                <div class="study-recommendations">
+                    <h3>Study Recommendations</h3>
+                    <div class="recommendations-list" id="recommendationsList">
+                        <!-- Recommendations will be generated dynamically -->
+                    </div>
+                </div>
+                
+                <div class="summary-actions">
+                    <button id="reviewWrongBtn" class="action-btn review-btn">
+                        <i class="fas fa-redo"></i>
+                        Review Incorrect Cards
+                    </button>
+                    <button id="restartBtn" class="action-btn restart-btn">
+                        <i class="fas fa-play"></i>
+                        Start New Session
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>

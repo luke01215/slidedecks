@@ -1,0 +1,10 @@
+[
+  { "front": "What is biology?", "back": "The study of life and living creatures." },
+  { "front": "What is chemistry?", "back": "The study of atoms and molecules." },
+  { "front": "What is physics?", "back": "The study of motion, forces, and energy." },
+  { "front": "What is Earth science?", "back": "The study of weather, earthquakes, volcanoes, and geology." },
+  { "front": "What is ecology?", "back": "The study of how living things interact with each other and their environment." },
+  { "front": "What are the characteristics of all living organisms?", "back": "Made of cells, need water, reproduce, exchange gases, have a life cycle, make biochemicals, use energy, defend themselves." },
+  { "front": "Who was Van Leewenhoek?", "back": "He saw tiny bacteria and coined the term 'cells' in the 1600s using a microscope." },
+  { "front": "Who was Pasteur?", "back": "He proved bacteria cause disease, developed pasteurization, and showed that all living things are made of cells." }
+]

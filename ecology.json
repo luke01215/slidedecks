@@ -1,0 +1,12 @@
+[
+  { "front": "What is a habitat?", "back": "The place where a plant or animal lives." },
+  { "front": "What is a niche?", "back": "How an organism functions in its environment." },
+  { "front": "What is a producer?", "back": "An organism (usually a plant) that makes its own food." },
+  { "front": "What is a consumer?", "back": "An organism that eats other organisms for food." },
+  { "front": "What is a carnivore?", "back": "A meat-eating animal." },
+  { "front": "What is a herbivore?", "back": "A plant-eating animal." },
+  { "front": "What is a predator?", "back": "A carnivore that attacks prey." },
+  { "front": "What is prey?", "back": "An animal that is attacked and eaten by a predator." },
+  { "front": "Examples of predators?", "back": "Lions, snakes, dogs, owls, large fish, frogs." },
+  { "front": "Examples of prey?", "back": "Deer, rabbits, insects, small fish." }
+]
