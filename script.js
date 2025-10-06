@@ -1,3 +1,70 @@
+// API Service for FlashGenius Backend
+class FlashGeniusAPI {
+    constructor(baseURL = 'http://localhost:3001') {
+        this.baseURL = baseURL;
+    }
+
+    async request(endpoint, options = {}) {
+        try {
+            const response = await fetch(`${this.baseURL}${endpoint}`, {
+                headers: {
+                    'Content-Type': 'application/json',
+                    ...options.headers
+                },
+                ...options
+            });
+
+            if (!response.ok) {
+                throw new Error(`API request failed: ${response.status} ${response.statusText}`);
+            }
+
+            return await response.json();
+        } catch (error) {
+            console.error('API request error:', error);
+            throw error;
+        }
+    }
+
+    // Player management
+    async getPlayers() {
+        return this.request('/api/players');
+    }
+
+    async addPlayer(name) {
+        return this.request('/api/players', {
+            method: 'POST',
+            body: JSON.stringify({ name })
+        });
+    }
+
+    // Score management
+    async getScores(filters = {}) {
+        const params = new URLSearchParams();
+        if (filters.player) params.append('player', filters.player);
+        if (filters.deck) params.append('deck', filters.deck);
+        if (filters.limit) params.append('limit', filters.limit);
+        
+        const query = params.toString() ? `?${params}` : '';
+        return this.request(`/api/scores${query}`);
+    }
+
+    async saveScore(scoreData) {
+        return this.request('/api/scores', {
+            method: 'POST',
+            body: JSON.stringify(scoreData)
+        });
+    }
+
+    async getLeaderboard(deckId = 'all', limit = 10) {
+        return this.request(`/api/leaderboard/${deckId}?limit=${limit}`);
+    }
+
+    // Health check
+    async healthCheck() {
+        return this.request('/api/health');
+    }
+}
+
 // Educational Slide Deck Application
 class SlideDeckApp {
     constructor() {
@@ -23,12 +90,44 @@ class SlideDeckApp {
         this.answeredCards = new Set();
         this.incorrectCards = new Set();
         
+        // Configuration and deck management
+        this.config = null;
+        this.availableDecks = [];
+        this.currentDeck = null;
+        
+        // Player and scoreboard system
+        this.playerName = null;
+        this.scoreboard = new Map(); // Stores scores by player and deck
+        this.sessionStartTime = Date.now();
+        
+        // API service
+        this.api = new FlashGeniusAPI();
+        
         // Initialize the app
         this.init();
     }
     
     async init() {
-        await this.loadUnifiedDeck();
+        try {
+            // Test API connection
+            await this.api.healthCheck();
+            console.log('✅ Connected to FlashGenius API');
+        } catch (error) {
+            console.error('❌ Failed to connect to API:', error);
+            alert('Unable to connect to the server. Please make sure the backend is running on port 3001.');
+            return;
+        }
+        
+        await this.loadConfiguration();
+        await this.loadScoreboard();
+        this.populateDeckSelector();
+        
+        // Always show name entry for session-based approach
+        this.showNameEntry();
+    }
+    
+    async initializeApp() {
+        await this.loadSelectedDeck();
         this.setupEventListeners();
         this.setupKeyboardShortcuts();
         this.loadThemePreferences();
@@ -36,18 +135,459 @@ class SlideDeckApp {
         this.startFlashcards();
     }
     
-    async loadUnifiedDeck() {
-        // Generate all flashcards from the markdown content
-        const flashcards = await this.generateFlashcardsFromMarkdown();
-        
-        // Store original order and set current slides
-        this.originalSlides = [...flashcards];
-        this.slides = [...flashcards];
-        
-        console.log(`Generated ${this.slides.length} unique flashcards from markdown`);
+    changePlayer() {
+        if (confirm('Are you sure you want to change players? This will end your current session.')) {
+            this.resetSession();
+            this.showNameEntry();
+        }
     }
     
-    async generateFlashcardsFromMarkdown() {
+    resetSession() {
+        // Reset all session data
+        this.playerName = null;
+        this.score = {
+            correct: 0,
+            incorrect: 0,
+            total: 0,
+            streak: 0,
+            bestStreak: 0
+        };
+        this.categoryPerformance = new Map();
+        this.answeredCards = new Set();
+        this.incorrectCards = new Set();
+        this.sessionStartTime = Date.now();
+        
+        // Reset UI
+        this.updateScoreDisplay();
+        this.updateCurrentPlayerDisplay();
+        
+        // Reset to first card
+        this.currentSlideIndex = 0;
+    }
+    
+    updateCurrentPlayerDisplay() {
+        const playerElement = document.getElementById('currentPlayer');
+        if (playerElement && this.playerName) {
+            playerElement.textContent = this.playerName;
+        }
+    }
+    
+    showNameEntry() {
+        const nameOverlay = document.getElementById('nameOverlay');
+        const playerNameInput = document.getElementById('playerName');
+        const startButton = document.getElementById('startStudying');
+        
+        nameOverlay.classList.remove('hidden');
+        playerNameInput.focus();
+        
+        // Enable/disable start button based on input
+        const updateStartButton = () => {
+            const name = playerNameInput.value.trim();
+            startButton.disabled = name.length < 1;
+        };
+        
+        playerNameInput.addEventListener('input', updateStartButton);
+        playerNameInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter' && !startButton.disabled) {
+                this.handleNameSubmission();
+            }
+        });
+        
+        updateStartButton();
+    }
+    
+    async handleNameSubmission() {
+        const playerNameInput = document.getElementById('playerName');
+        const name = playerNameInput.value.trim();
+        
+        if (name.length < 1) return;
+        
+        try {
+            // Register player with API
+            await this.api.addPlayer(name);
+            this.playerName = name;
+            
+            // Update UI
+            this.updateCurrentPlayerDisplay();
+            
+            // Hide the modal
+            document.getElementById('nameOverlay').classList.add('hidden');
+            
+            // Initialize the app
+            await this.initializeApp();
+        } catch (error) {
+            console.error('Failed to register player:', error);
+            alert('Failed to register player. Please try again.');
+        }
+    }
+    
+    async loadScoreboard() {
+        try {
+            // Load scores from API
+            const scores = await this.api.getScores();
+            this.scoreboard = new Map();
+            
+            // Convert to the format expected by the frontend
+            scores.forEach(score => {
+                const key = `${score.playerName}|${score.deckId}`;
+                this.scoreboard.set(key, score);
+            });
+            
+            console.log(`Loaded ${scores.length} scores from server`);
+        } catch (error) {
+            console.error('Failed to load scoreboard:', error);
+            this.scoreboard = new Map();
+        }
+    }
+    
+    async saveScore() {
+        if (!this.playerName || !this.currentDeck) return;
+        
+        const accuracy = this.score.total > 0 ? Math.round((this.score.correct / this.score.total) * 100) : 0;
+        const sessionTime = Date.now() - this.sessionStartTime;
+        
+        const scoreData = {
+            playerName: this.playerName,
+            deckId: this.currentDeck.id,
+            deckName: this.currentDeck.name,
+            accuracy: accuracy,
+            correct: this.score.correct,
+            incorrect: this.score.incorrect,
+            total: this.score.total,
+            bestStreak: this.score.bestStreak,
+            sessionTime: sessionTime
+        };
+        
+        try {
+            const result = await this.api.saveScore(scoreData);
+            
+            if (result.isNewBest) {
+                console.log('🎉 New personal best!', result.score);
+                // Update local scoreboard cache
+                const key = `${this.playerName}|${this.currentDeck.id}`;
+                this.scoreboard.set(key, result.score);
+            }
+            
+            return result;
+        } catch (error) {
+            console.error('Failed to save score:', error);
+            // Don't throw error - let the game continue
+        }
+    }
+    
+    async showScoreboard() {
+        const overlay = document.getElementById('scoreboardOverlay');
+        
+        // Refresh scoreboard data from server
+        await this.loadScoreboard();
+        
+        this.populateScoreboardFilters();
+        this.updateScoreboardDisplay();
+        overlay.classList.add('active');
+    }
+    
+    hideScoreboard() {
+        const overlay = document.getElementById('scoreboardOverlay');
+        overlay.classList.remove('active');
+    }
+    
+    populateScoreboardFilters() {
+        const deckFilter = document.getElementById('deckFilter');
+        deckFilter.innerHTML = '<option value="all">All Decks</option>';
+        
+        this.availableDecks.forEach(deck => {
+            const option = document.createElement('option');
+            option.value = deck.id;
+            option.textContent = deck.name;
+            deckFilter.appendChild(option);
+        });
+    }
+    
+    updateScoreboardDisplay() {
+        const deckFilter = document.getElementById('deckFilter');
+        const selectedDeck = deckFilter.value;
+        
+        this.displayCurrentUserStats(selectedDeck);
+        this.displayLeaderboard(selectedDeck);
+    }
+    
+    displayCurrentUserStats(deckFilter) {
+        const container = document.getElementById('currentUserStats');
+        container.innerHTML = '';
+        
+        if (!this.playerName) return;
+        
+        const userScores = Array.from(this.scoreboard.values())
+            .filter(score => score.playerName === this.playerName)
+            .filter(score => deckFilter === 'all' || score.deckId === deckFilter)
+            .sort((a, b) => b.accuracy - a.accuracy);
+        
+        if (userScores.length === 0) {
+            container.innerHTML = '<p>No scores recorded yet. Complete a study session to see your stats!</p>';
+            return;
+        }
+        
+        userScores.forEach(score => {
+            const entry = document.createElement('div');
+            entry.className = 'score-entry current-user';
+            entry.innerHTML = `
+                <div class="score-info">
+                    <div class="score-name">${score.deckName}</div>
+                    <div class="score-details">${new Date(score.timestamp).toLocaleDateString()}</div>
+                </div>
+                <div class="score-value">
+                    <div class="score-percentage">${score.accuracy}%</div>
+                    <div class="score-streak">Best streak: ${score.bestStreak}</div>
+                </div>
+            `;
+            container.appendChild(entry);
+        });
+    }
+    
+    displayLeaderboard(deckFilter) {
+        const container = document.getElementById('leaderboard');
+        container.innerHTML = '';
+        
+        const allScores = Array.from(this.scoreboard.values())
+            .filter(score => deckFilter === 'all' || score.deckId === deckFilter)
+            .sort((a, b) => {
+                if (b.accuracy !== a.accuracy) return b.accuracy - a.accuracy;
+                return b.bestStreak - a.bestStreak;
+            })
+            .slice(0, 10); // Top 10 scores
+        
+        if (allScores.length === 0) {
+            container.innerHTML = '<p>No scores recorded yet.</p>';
+            return;
+        }
+        
+        allScores.forEach((score, index) => {
+            const entry = document.createElement('div');
+            entry.className = `score-entry ${score.playerName === this.playerName ? 'current-user' : ''}`;
+            
+            const medal = index < 3 ? ['🥇', '🥈', '🥉'][index] : `#${index + 1}`;
+            
+            entry.innerHTML = `
+                <div class="score-info">
+                    <div class="score-name">${medal} ${score.playerName}</div>
+                    <div class="score-details">${score.deckName} • ${new Date(score.timestamp).toLocaleDateString()}</div>
+                </div>
+                <div class="score-value">
+                    <div class="score-percentage">${score.accuracy}%</div>
+                    <div class="score-streak">Streak: ${score.bestStreak}</div>
+                </div>
+            `;
+            container.appendChild(entry);
+        });
+    }
+    
+    populateDeckSelector() {
+        const deckSelect = document.getElementById('deckSelect');
+        deckSelect.innerHTML = '';
+        
+        this.availableDecks.forEach(deck => {
+            const option = document.createElement('option');
+            option.value = deck.id;
+            option.textContent = deck.name;
+            option.title = deck.description;
+            deckSelect.appendChild(option);
+        });
+        
+        // Set the current selection
+        const currentDeckId = this.getDeckToLoad();
+        deckSelect.value = currentDeckId;
+    }
+    
+    onDeckSelectionChange() {
+        const deckSelect = document.getElementById('deckSelect');
+        const selectedDeck = this.availableDecks.find(deck => deck.id === deckSelect.value);
+        
+        if (selectedDeck) {
+            // Update localStorage to remember the selection
+            localStorage.setItem('selectedDeck', selectedDeck.id);
+            
+            // Update deck info display
+            document.getElementById('deckInfo').textContent = selectedDeck.name;
+        }
+    }
+    
+    async switchToDeck(deckId) {
+        const targetDeck = this.availableDecks.find(deck => deck.id === deckId);
+        if (!targetDeck) {
+            console.error(`Deck not found: ${deckId}`);
+            return;
+        }
+        
+        this.currentDeck = targetDeck;
+        localStorage.setItem('selectedDeck', deckId);
+        
+        // Reset current state
+        this.resetScore();
+        this.currentSlideIndex = 0;
+        
+        // Load the new deck
+        if (targetDeck.type === 'markdown') {
+            await this.loadMarkdownDeck(targetDeck.source);
+        } else {
+            await this.loadUnifiedDeck();
+        }
+        
+        // Update UI
+        document.getElementById('deckInfo').textContent = targetDeck.name;
+        document.getElementById('deckSelect').value = deckId;
+        
+        // Restart the flashcards
+        this.startFlashcards();
+        
+        console.log(`Switched to deck: ${targetDeck.name}`);
+    }
+    
+    async loadConfiguration() {
+        try {
+            const response = await fetch('./decks-config.json');
+            if (!response.ok) {
+                throw new Error(`Failed to load configuration: ${response.status}`);
+            }
+            this.config = await response.json();
+            this.availableDecks = this.config.decks;
+            console.log(`Loaded configuration with ${this.availableDecks.length} available decks`);
+        } catch (error) {
+            console.error('Failed to load configuration:', error);
+            // Fallback to hardcoded config
+            this.config = {
+                decks: [{
+                    id: "science-health",
+                    name: "Science & Health Education",
+                    description: "5th Grade Science and Health comprehensive review",
+                    source: "all.md",
+                    type: "markdown"
+                }],
+                settings: { defaultDeck: "science-health" }
+            };
+            this.availableDecks = this.config.decks;
+        }
+    }
+
+    async loadSelectedDeck() {
+        // Get the deck to load from the selector if it exists, otherwise use getDeckToLoad
+        const deckSelect = document.getElementById('deckSelect');
+        let deckId;
+        
+        if (deckSelect && deckSelect.value) {
+            deckId = deckSelect.value;
+        } else {
+            deckId = this.getDeckToLoad();
+        }
+        
+        this.currentDeck = this.availableDecks.find(deck => deck.id === deckId) || this.availableDecks[0];
+        
+        if (this.currentDeck.type === 'markdown') {
+            await this.loadMarkdownDeck(this.currentDeck.source);
+        } else {
+            // For backwards compatibility, use the hardcoded deck
+            await this.loadUnifiedDeck();
+        }
+        
+        // Update the UI to reflect the loaded deck
+        document.getElementById('deckInfo').textContent = this.currentDeck.name;
+        if (deckSelect) {
+            deckSelect.value = this.currentDeck.id;
+        }
+    }
+
+    getDeckToLoad() {
+        // Check URL parameters first
+        const urlParams = new URLSearchParams(window.location.search);
+        const deckFromUrl = urlParams.get('deck');
+        if (deckFromUrl) return deckFromUrl;
+        
+        // Check localStorage
+        const deckFromStorage = localStorage.getItem('selectedDeck');
+        if (deckFromStorage) return deckFromStorage;
+        
+        // Use default from config
+        return this.config.settings.defaultDeck;
+    }
+
+    async loadMarkdownDeck(markdownFile) {
+        try {
+            const response = await fetch(`./${markdownFile}`);
+            if (!response.ok) {
+                throw new Error(`Failed to load ${markdownFile}: ${response.status}`);
+            }
+            const markdownContent = await response.text();
+            const flashcards = this.parseMarkdownToFlashcards(markdownContent);
+            
+            // Store original order and set current slides
+            this.originalSlides = [...flashcards];
+            this.slides = [...flashcards];
+            
+            console.log(`Generated ${this.slides.length} flashcards from ${markdownFile}`);
+        } catch (error) {
+            console.error(`Failed to load markdown deck ${markdownFile}:`, error);
+            // Fallback to hardcoded deck
+            await this.loadUnifiedDeck();
+        }
+    }
+
+    parseMarkdownToFlashcards(markdownContent) {
+        const flashcards = [];
+        const lines = markdownContent.split('\n');
+        let cardId = 1;
+        let currentCategory = "General";
+        
+        // Extract sections and create questions automatically
+        for (let i = 0; i < lines.length; i++) {
+            const line = lines[i].trim();
+            
+            // Update category when we see a heading
+            if (line.startsWith('##')) {
+                currentCategory = line.replace('##', '').trim();
+                continue;
+            }
+            
+            // Look for definition patterns like "- **Term**: explanation"
+            const definitionMatch = line.match(/^-\s*\*\*(.+?)\*\*:?\s*(.+)$/);
+            if (definitionMatch) {
+                const [, term, definition] = definitionMatch;
+                flashcards.push({
+                    id: cardId++,
+                    title: `What is ${term.toLowerCase()}?`,
+                    body: definition,
+                    category: currentCategory,
+                    type: "flashcard"
+                });
+                continue;
+            }
+            
+            // Look for bullet points that contain key facts
+            const bulletMatch = line.match(/^-\s*(.+)$/);
+            if (bulletMatch && !line.includes('**')) {
+                const fact = bulletMatch[1];
+                // Create questions from facts when they contain specific patterns
+                if (fact.includes('study of') || fact.includes('discovered') || fact.includes('invented')) {
+                    flashcards.push({
+                        id: cardId++,
+                        title: `Tell me about: ${fact.split('.')[0]}`,
+                        body: fact,
+                        category: currentCategory,
+                        type: "flashcard"
+                    });
+                }
+            }
+        }
+        
+        // If we didn't extract enough cards, supplement with hardcoded ones
+        if (flashcards.length < 10) {
+            console.log('Not enough cards extracted from markdown, supplementing with hardcoded cards');
+            return this.generateHardcodedFlashcards();
+        }
+        
+        return flashcards;
+    }
+
+    generateHardcodedFlashcards() {
+        // This is the existing hardcoded flashcard generation for fallback
         const flashcards = [];
         let cardId = 1;
         
@@ -112,6 +652,22 @@ class SlideDeckApp {
         
         return flashcards;
     }
+
+    async loadUnifiedDeck() {
+        // Generate all flashcards from the markdown content
+        const flashcards = await this.generateFlashcardsFromMarkdown();
+        
+        // Store original order and set current slides
+        this.originalSlides = [...flashcards];
+        this.slides = [...flashcards];
+        
+        console.log(`Generated ${this.slides.length} unique flashcards from markdown`);
+    }
+    
+    async generateFlashcardsFromMarkdown() {
+        // Use the new hardcoded method for backwards compatibility
+        return this.generateHardcodedFlashcards();
+    }
     
     startFlashcards() {
         if (this.slides.length === 0) {
@@ -170,6 +726,28 @@ class SlideDeckApp {
             this.showSummary();
         });
         
+        // Scoreboard button
+        document.getElementById('scoreboardBtn').addEventListener('click', () => {
+            this.showScoreboard();
+        });
+        
+        // Player change button
+        document.getElementById('changePlayerBtn').addEventListener('click', () => {
+            this.changePlayer();
+        });
+        
+        // Deck selector
+        document.getElementById('loadDeckBtn').addEventListener('click', () => {
+            const deckSelect = document.getElementById('deckSelect');
+            if (deckSelect.value) {
+                this.switchToDeck(deckSelect.value);
+            }
+        });
+        
+        document.getElementById('deckSelect').addEventListener('change', () => {
+            this.onDeckSelectionChange();
+        });
+        
         // Theme controls
         document.getElementById('themeToggle').addEventListener('click', () => {
             this.toggleTheme();
@@ -187,6 +765,20 @@ class SlideDeckApp {
         // Summary overlay
         document.getElementById('closeSummary').addEventListener('click', () => {
             this.hideSummary();
+        });
+        
+        // Name entry modal
+        document.getElementById('startStudying').addEventListener('click', () => {
+            this.handleNameSubmission();
+        });
+        
+        // Scoreboard overlay
+        document.getElementById('closeScoreboard').addEventListener('click', () => {
+            this.hideScoreboard();
+        });
+        
+        document.getElementById('deckFilter').addEventListener('change', () => {
+            this.updateScoreboardDisplay();
         });
         
         document.getElementById('reviewWrongBtn').addEventListener('click', () => {
@@ -649,21 +1241,38 @@ class SlideDeckApp {
         
         revealBtn.disabled = false;
         
+        const currentCard = this.slides[this.currentSlideIndex];
+        const isAlreadyAnswered = this.answeredCards.has(currentCard.id);
+        
         if (this.isAnswerRevealed) {
             revealIcon.className = 'fas fa-eye-slash';
             revealText.textContent = 'Hide Answer';
             revealBtn.classList.add('revealed');
-            scoringControls.style.display = 'flex';
+            // Only show scoring controls if card hasn't been answered yet
+            scoringControls.style.display = isAlreadyAnswered ? 'none' : 'flex';
         } else {
             revealIcon.className = 'fas fa-eye';
             revealText.textContent = 'Reveal Answer';
             revealBtn.classList.remove('revealed');
             scoringControls.style.display = 'none';
         }
+        
+        // Add visual indicator for already answered cards
+        if (isAlreadyAnswered) {
+            revealBtn.classList.add('answered');
+        } else {
+            revealBtn.classList.remove('answered');
+        }
     }
     
     scoreAnswer(isCorrect) {
         const currentCard = this.slides[this.currentSlideIndex];
+        
+        // Prevent multiple scoring on the same card
+        if (this.answeredCards.has(currentCard.id)) {
+            console.log('Card already answered, ignoring duplicate score');
+            return;
+        }
         
         // Track which cards have been answered
         this.answeredCards.add(currentCard.id);
@@ -695,6 +1304,15 @@ class SlideDeckApp {
         
         // Save score to localStorage
         this.saveScoreToStorage();
+        
+        // Save score to scoreboard
+        this.saveScore();
+        
+        // Hide scoring buttons to prevent duplicate answers
+        const scoringControls = document.querySelector('.scoring-controls');
+        if (scoringControls) {
+            scoringControls.style.display = 'none';
+        }
         
         // Update display
         this.updateScoreDisplay();

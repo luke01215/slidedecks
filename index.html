@@ -16,8 +16,18 @@
                 <i class="fas fa-graduation-cap"></i>
                 FlashGenius
             </h1>
-            <div class="deck-info">
-                <span id="deckInfo" class="deck-info-text">Science & Health Education</span>
+            <div class="deck-controls">
+                <div class="deck-info">
+                    <span id="deckInfo" class="deck-info-text">Science & Health Education</span>
+                </div>
+                <div class="deck-selector">
+                    <select id="deckSelect" class="deck-select">
+                        <option value="">Loading decks...</option>
+                    </select>
+                    <button id="loadDeckBtn" class="load-deck-btn" title="Load selected deck">
+                        <i class="fas fa-sync-alt"></i>
+                    </button>
+                </div>
             </div>
         </div>
         
@@ -50,28 +60,42 @@
                 </div>
             </div>
             
-            <div class="deck-controls">
-                <button id="shuffleBtn" class="control-btn" title="Shuffle cards">
-                    <i class="fas fa-random"></i>
-                </button>
-                <button id="resetBtn" class="control-btn" title="Reset deck and score">
-                    <i class="fas fa-undo"></i>
-                </button>
-                <button id="resetScoreBtn" class="control-btn" title="Reset score only">
-                    <i class="fas fa-eraser"></i>
-                </button>
-                <button id="summaryBtn" class="control-btn" title="View performance summary">
-                    <i class="fas fa-chart-bar"></i>
-                </button>
-            </div>
-            
-            <div class="theme-controls">
-                <button id="themeToggle" class="theme-btn" title="Toggle light/dark mode">
-                    <i class="fas fa-moon"></i>
-                </button>
-                <button id="novaToggle" class="nova-btn" title="Toggle Nova Mode">
-                    <i class="fas fa-star"></i>
-                </button>
+            <div class="controls-container">
+                <div class="controls-row controls-row-primary">
+                    <button id="shuffleBtn" class="control-btn" title="Shuffle cards">
+                        <i class="fas fa-random"></i>
+                    </button>
+                    <button id="resetBtn" class="control-btn" title="Reset deck and score">
+                        <i class="fas fa-undo"></i>
+                    </button>
+                    <button id="resetScoreBtn" class="control-btn" title="Reset score only">
+                        <i class="fas fa-eraser"></i>
+                    </button>
+                    <button id="summaryBtn" class="control-btn" title="View performance summary">
+                        <i class="fas fa-chart-bar"></i>
+                    </button>
+                    <button id="scoreboardBtn" class="control-btn" title="View scoreboard">
+                        <i class="fas fa-trophy"></i>
+                    </button>
+                </div>
+                
+                <div class="controls-row controls-row-secondary">
+                    <div class="player-controls">
+                        <span id="currentPlayer" class="current-player">Player</span>
+                        <button id="changePlayerBtn" class="control-btn" title="Change player">
+                            <i class="fas fa-user-edit"></i>
+                        </button>
+                    </div>
+                    
+                    <div class="theme-controls">
+                        <button id="themeToggle" class="theme-btn" title="Toggle light/dark mode">
+                            <i class="fas fa-moon"></i>
+                        </button>
+                        <button id="novaToggle" class="nova-btn" title="Toggle Nova Mode">
+                            <i class="fas fa-star"></i>
+                        </button>
+                    </div>
+                </div>
             </div>
         </div>
     </header>
@@ -118,6 +142,26 @@
             </button>
         </div>
     </main>
+
+    <!-- Name Entry Modal -->
+    <div class="name-overlay" id="nameOverlay">
+        <div class="name-modal">
+            <div class="name-header">
+                <h2><i class="fas fa-user-circle"></i> Welcome to FlashGenius</h2>
+                <p>Enter your name to track your progress</p>
+            </div>
+            <div class="name-form">
+                <input type="text" id="playerName" placeholder="Enter your name..." maxlength="20" autocomplete="name">
+                <button id="startStudying" class="start-btn">
+                    <i class="fas fa-play"></i>
+                    Start Studying
+                </button>
+            </div>
+            <div class="name-footer">
+                <p>Your scores will be saved locally on this device</p>
+            </div>
+        </div>
+    </div>
 
     <!-- Nova Mode overlay -->
     <div class="nova-overlay" id="novaOverlay">
@@ -243,6 +287,41 @@
                         <i class="fas fa-play"></i>
                         Start New Session
                     </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Scoreboard Overlay -->
+    <div class="scoreboard-overlay" id="scoreboardOverlay">
+        <div class="scoreboard-content">
+            <div class="scoreboard-header">
+                <h2><i class="fas fa-trophy"></i> Scoreboard</h2>
+                <button id="closeScoreboard" class="close-btn" title="Close scoreboard">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            
+            <div class="deck-filter">
+                <label for="deckFilter">Filter by deck:</label>
+                <select id="deckFilter" class="deck-filter-select">
+                    <option value="all">All Decks</option>
+                </select>
+            </div>
+            
+            <div class="scoreboard-stats">
+                <div class="current-user">
+                    <h3>Your Best Scores</h3>
+                    <div id="currentUserStats" class="user-stats">
+                        <!-- Current user stats will be populated here -->
+                    </div>
+                </div>
+                
+                <div class="all-scores">
+                    <h3>All Time Leaderboard</h3>
+                    <div id="leaderboard" class="leaderboard">
+                        <!-- Leaderboard will be populated here -->
+                    </div>
                 </div>
             </div>
         </div>

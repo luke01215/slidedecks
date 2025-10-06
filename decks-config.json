@@ -1,0 +1,54 @@
+{
+  "decks": [
+    {
+      "id": "science-health",
+      "name": "Science & Health Education",
+      "description": "5th Grade Science and Health comprehensive review",
+      "source": "all.md",
+      "type": "markdown",
+      "categories": [
+        "General Science",
+        "Biology", 
+        "Historical Discoveries",
+        "Ecology",
+        "Food Chain",
+        "Population Pyramid",
+        "Health & Disease",
+        "Historical Pandemics"
+      ]
+    },
+    {
+      "id": "biology",
+      "name": "Biology Fundamentals",
+      "description": "Essential biology concepts and terminology",
+      "source": "biology.md",
+      "type": "markdown",
+      "categories": [
+        "Cell Biology",
+        "Plant Biology",
+        "Animal Systems",
+        "Genetics",
+        "Evolution"
+      ]
+    },
+    {
+      "id": "chemistry",
+      "name": "Chemistry Basics", 
+      "description": "Introduction to chemistry concepts",
+      "source": "chemistry.md",
+      "type": "markdown",
+      "categories": [
+        "Atoms and Elements",
+        "Molecules and Compounds",
+        "States of Matter",
+        "Chemical Reactions",
+        "Important Compounds"
+      ]
+    }
+  ],
+  "settings": {
+    "defaultDeck": "science-health",
+    "autoParseMarkdown": true,
+    "enableCategoryTracking": true
+  }
+}

@@ -136,6 +136,64 @@ body {
     font-weight: 500;
 }
 
+.deck-controls {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-xs);
+}
+
+.deck-selector {
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-xs);
+}
+
+.deck-select {
+    background: var(--card-background);
+    border: 1px solid var(--border-color);
+    border-radius: var(--border-radius-sm);
+    padding: var(--spacing-xs) var(--spacing-sm);
+    font-size: var(--font-size-sm);
+    color: var(--text-color);
+    min-width: 200px;
+    cursor: pointer;
+    transition: var(--transition-fast);
+}
+
+.deck-select:hover {
+    border-color: var(--primary-color);
+}
+
+.deck-select:focus {
+    outline: none;
+    border-color: var(--primary-color);
+    box-shadow: 0 0 0 2px rgba(79, 70, 229, 0.1);
+}
+
+.load-deck-btn {
+    background: var(--primary-color);
+    color: white;
+    border: none;
+    border-radius: var(--border-radius-sm);
+    padding: var(--spacing-xs);
+    cursor: pointer;
+    transition: var(--transition-fast);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+}
+
+.load-deck-btn:hover {
+    background: var(--primary-dark);
+    transform: translateY(-1px);
+}
+
+.load-deck-btn:active {
+    transform: translateY(0);
+}
+
 /* Score Display */
 .score-display {
     display: flex;
@@ -174,10 +232,7 @@ body {
 }
 
 /* Deck Controls */
-.deck-controls {
-    display: flex;
-    gap: var(--spacing-sm);
-}
+/* Note: deck-controls for buttons has been moved to controls-row-primary */
 
 .control-btn {
     background-color: var(--bg-primary);
@@ -212,6 +267,29 @@ body {
     gap: var(--spacing-lg);
 }
 
+/* Controls Container */
+.controls-container {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-sm);
+    align-items: flex-end;
+}
+
+.controls-row {
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-sm);
+}
+
+.controls-row-primary {
+    justify-content: flex-end;
+}
+
+.controls-row-secondary {
+    justify-content: flex-end;
+    gap: var(--spacing-lg);
+}
+
 /* Progress Indicator */
 .progress-indicator {
     display: flex;
@@ -239,6 +317,31 @@ body {
     border-radius: var(--radius-sm);
     transition: width var(--transition-medium);
     width: 0%;
+}
+
+/* Player Controls */
+.player-controls {
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-sm);
+}
+
+.current-player {
+    font-size: var(--font-size-sm);
+    color: var(--text-primary);
+    font-weight: 600;
+    padding: var(--spacing-xs) var(--spacing-sm);
+    background: var(--card-background);
+    border: 1px solid var(--border-color);
+    border-radius: var(--border-radius-sm);
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-xs);
+}
+
+.current-player:before {
+    content: "👤";
+    font-size: var(--font-size-xs);
 }
 
 /* Theme Controls */
@@ -541,6 +644,17 @@ body {
 
 .reveal-btn.revealed .fa-eye {
     animation: blink 0.5s ease;
+}
+
+.reveal-btn.answered {
+    background: linear-gradient(135deg, #94a3b8, #64748b);
+    color: #e2e8f0;
+    cursor: default;
+}
+
+.reveal-btn.answered:hover {
+    background: linear-gradient(135deg, #94a3b8, #64748b);
+    transform: none;
 }
 
 /* Scoring Controls */
@@ -846,6 +960,19 @@ kbd {
     .deck-controls {
         justify-content: center;
         flex-wrap: wrap;
+    }
+    
+    .controls-container {
+        align-items: center;
+    }
+    
+    .controls-row {
+        flex-wrap: wrap;
+        justify-content: center;
+    }
+    
+    .controls-row-secondary {
+        gap: var(--spacing-md);
     }
     
     .flashcard-controls {
@@ -1286,4 +1413,255 @@ select:focus {
     .category-progress {
         width: 80px;
     }
+}
+
+/* Name Entry Modal */
+.name-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0, 0, 0, 0.8);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 1001;
+    opacity: 1;
+    visibility: visible;
+    transition: var(--transition-medium);
+}
+
+.name-overlay.hidden {
+    opacity: 0;
+    visibility: hidden;
+}
+
+.name-modal {
+    background: var(--bg-primary);
+    border-radius: var(--border-radius-lg);
+    box-shadow: var(--shadow-heavy);
+    padding: var(--spacing-xl);
+    max-width: 400px;
+    width: 90%;
+    text-align: center;
+    position: relative;
+}
+
+.name-header h2 {
+    color: var(--text-primary);
+    font-size: var(--font-size-xl);
+    margin-bottom: var(--spacing-sm);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--spacing-sm);
+}
+
+.name-header p {
+    color: var(--text-secondary);
+    margin-bottom: var(--spacing-lg);
+}
+
+.name-form {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-md);
+    margin-bottom: var(--spacing-lg);
+}
+
+#playerName {
+    padding: var(--spacing-md);
+    border: 2px solid var(--border-color);
+    border-radius: var(--border-radius-md);
+    font-size: var(--font-size-md);
+    background: var(--card-background);
+    color: var(--text-color);
+    text-align: center;
+    transition: var(--transition-fast);
+}
+
+#playerName:focus {
+    outline: none;
+    border-color: var(--primary-color);
+    box-shadow: 0 0 0 2px rgba(79, 70, 229, 0.1);
+}
+
+.start-btn {
+    background: var(--primary-color);
+    color: white;
+    border: none;
+    padding: var(--spacing-md) var(--spacing-lg);
+    border-radius: var(--border-radius-md);
+    font-size: var(--font-size-md);
+    font-weight: 600;
+    cursor: pointer;
+    transition: var(--transition-fast);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--spacing-sm);
+}
+
+.start-btn:hover {
+    background: var(--primary-dark);
+    transform: translateY(-2px);
+}
+
+.start-btn:disabled {
+    background: var(--text-secondary);
+    cursor: not-allowed;
+    transform: none;
+}
+
+.name-footer {
+    font-size: var(--font-size-sm);
+    color: var(--text-secondary);
+}
+
+/* Scoreboard Overlay */
+.scoreboard-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0, 0, 0, 0.8);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 1000;
+    opacity: 0;
+    visibility: hidden;
+    transition: var(--transition-medium);
+}
+
+.scoreboard-overlay.active {
+    opacity: 1;
+    visibility: visible;
+}
+
+.scoreboard-content {
+    background: var(--bg-primary);
+    border-radius: var(--border-radius-lg);
+    box-shadow: var(--shadow-heavy);
+    padding: var(--spacing-xl);
+    max-width: 90vw;
+    max-height: 90vh;
+    width: 700px;
+    overflow-y: auto;
+    position: relative;
+}
+
+.scoreboard-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: var(--spacing-lg);
+    padding-bottom: var(--spacing-md);
+    border-bottom: 2px solid var(--border-color);
+}
+
+.scoreboard-header h2 {
+    color: var(--text-primary);
+    font-size: var(--font-size-xl);
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-sm);
+}
+
+.deck-filter {
+    margin-bottom: var(--spacing-lg);
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-sm);
+}
+
+.deck-filter-select {
+    background: var(--card-background);
+    border: 1px solid var(--border-color);
+    border-radius: var(--border-radius-sm);
+    padding: var(--spacing-xs) var(--spacing-sm);
+    color: var(--text-color);
+    font-size: var(--font-size-sm);
+}
+
+.scoreboard-stats {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-xl);
+}
+
+.current-user,
+.all-scores {
+    background: var(--card-background);
+    border-radius: var(--border-radius-md);
+    padding: var(--spacing-lg);
+}
+
+.current-user h3,
+.all-scores h3 {
+    color: var(--text-primary);
+    font-size: var(--font-size-lg);
+    margin-bottom: var(--spacing-md);
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-sm);
+}
+
+.user-stats,
+.leaderboard {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-sm);
+}
+
+.score-entry {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: var(--spacing-sm) var(--spacing-md);
+    background: var(--bg-primary);
+    border-radius: var(--border-radius-sm);
+    border-left: 4px solid var(--primary-color);
+}
+
+.score-entry.current-user {
+    border-left-color: var(--accent-color);
+    background: rgba(34, 197, 94, 0.1);
+}
+
+.score-info {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-xs);
+}
+
+.score-name {
+    font-weight: 600;
+    color: var(--text-primary);
+}
+
+.score-details {
+    font-size: var(--font-size-sm);
+    color: var(--text-secondary);
+}
+
+.score-value {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: var(--spacing-xs);
+}
+
+.score-percentage {
+    font-size: var(--font-size-lg);
+    font-weight: 700;
+    color: var(--primary-color);
+}
+
+.score-streak {
+    font-size: var(--font-size-sm);
+    color: var(--text-secondary);
 }
